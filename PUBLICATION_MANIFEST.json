@@ -25,10 +25,6 @@
       "bytes": 35149,
       "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
     },
-    "COPYING.LESSER": {
-      "bytes": 7652,
-      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
-    },
     "dependencies/lock.json": {
       "bytes": 1244,
       "sha256": "621915e68e395678bd7cfe479ea509a683d513dd8a1468372eeb8fd75ffc49bf"
@@ -222,16 +218,16 @@
       "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
     },
     "LICENSE.md": {
-      "bytes": 309,
-      "sha256": "005dec6983c96d16a775dc05d2c979a0a19af9822394685086c085ef0e7426e7"
+      "bytes": 292,
+      "sha256": "e9e478ef29e13c4bf3444c480e4f4967c9404ec24b812c71cde6345566eca5e3"
     },
     "NOTICE.md": {
       "bytes": 1001,
       "sha256": "90d6744995dac588432401ef7f6ccc8e89edbbf37136425a813f752ddc77589b"
     },
     "README.md": {
-      "bytes": 3927,
-      "sha256": "bf2c383a852d6eaef7bbe5ace891babddb65de3b0a7503e851e2a1694efcc116"
+      "bytes": 3892,
+      "sha256": "1455632cf238b1601f41cc1e4d2da925667e73ba6944333b90ff5b689e0e8dea"
     }
   }
 }

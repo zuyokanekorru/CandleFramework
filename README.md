@@ -66,4 +66,4 @@ docs/                   手动构建与原生模块说明
 
 ## 许可
 
-新增代码使用 LGPL-3.0-or-later，见 [LICENSE](LICENSE)、[COPYING.LESSER](COPYING.LESSER) 和 [COPYING](COPYING)。第三方代码、补丁沿用原声明，见 [NOTICE.md](NOTICE.md)。保留本地适配补丁，便于按固定上游版本复现。
+新增代码使用 LGPL-3.0-or-later，见 [LICENSE](LICENSE) 和 [COPYING](COPYING)。第三方代码、补丁沿用原声明，见 [NOTICE.md](NOTICE.md)。保留本地适配补丁，便于按固定上游版本复现。
