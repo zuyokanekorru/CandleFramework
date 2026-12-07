@@ -1,12 +1,13 @@
-# 原生 SO 模块 ABI 1
+# Hook行为编译为so
 
-行为逻辑写在 C/C++ 里，编译成真实 arm64-v8a ELF SO。没有把 DEX/JAR 加密后塞进 SO。业务 SO 仍可能被反汇编、复制或运行时分析；符号剥离、隐藏导出只是增加直接阅读门槛。
+- 行为逻辑写在 C/C++ 里，编译成 arm64-v8a ELF SO。
+- 没有把 DEX/JAR 加密后塞进 SO。因此 SO 仍可能被反汇编、复制或运行时分析；符号剥离、隐藏导出只是增加直接阅读门槛。
 
 ## 1. 两个文件
 
 ~~~text
-libhello_native.so   业务实现
-hello_native.conf   加载范围
+libhello_native.so   行为实现的示例（ai写的）
+hello_native.conf   配置文件
 ~~~
 
 描述内容：
@@ -56,7 +57,7 @@ process 的 JNIEnv、字符串和 ClassLoader 本地引用只在初始化调用�
 
 ## 3. 手动编译示例
 
-[示例目录](../examples/native-hello) 只含 CMake、C++、导出表和描述。它修改旧教程自有演示应用 com.candle.demo 的 Greeting.message；公开精简包不再包含该 APK，未提供目标应用时示例不会执行。
+[示例目录](../examples/native-hello) 只含 CMake、C++、导出表和描述。不再包含该 APK，未提供目标应用时示例不会执行。
 
 从仓库根目录，在 PowerShell 设置实际 SDK 路径后：
 
@@ -74,7 +75,7 @@ $Ndk = "$Sdk/ndk/30.0.16248370"
 
 SO 默认只依赖系统库，建议静态 C++ runtime；不要随意引入当前 ROM 没有的 libc++_shared.so 或 RPATH。工具检查 AArch64、16 KiB 段对齐和必要导出，不等于运行时 ABI 已验证。
 
-## 4. 安装到 ROM 工程
+## 4. 塞进 ROM 
 
 先安装新版框架，再执行：
 
