@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-07",
+  "module_format": "native-so-api-1",
+  "device_tested": false,
+  "excluded": [
+    "third-party source checkouts",
+    "binaries/prebuilt",
+    "ROM",
+    "SDK/JDK/caches",
+    "one-click scripts",
+    "Gradle wrapper",
+    "old JAR modules",
+    "demo APK"
+  ],
+  "files": {
+    ".gitattributes": {
+      "bytes": 100,
+      "sha256": "97cdbb436a8c5da34588322b35dd9963dd512ce7533eee6cf9099e5cf4b90ef2"
+    },
+    ".gitignore": {
+      "bytes": 216,
+      "sha256": "39ce05cf0eb2637c75b921b186c1ad6d5a911bfc50530531706eb5993c2a8e9b"
+    },
+    "COPYING": {
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "COPYING.LESSER": {
+      "bytes": 7652,
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+    },
+    "dependencies/lock.json": {
+      "bytes": 1244,
+      "sha256": "621915e68e395678bd7cfe479ea509a683d513dd8a1468372eeb8fd75ffc49bf"
+    },
+    "dependencies/patches/dobby.patch": {
+      "bytes": 18710,
+      "sha256": "b98da426c5f4339ff91e398b52d0a1b1f40a3bfcbf716b55b9853548aaeef8ff"
+    },
+    "dependencies/patches/lsplant.patch": {
+      "bytes": 4199,
+      "sha256": "25806db2ae6342d8182cfe8b989092ab2cfd624705e62470e240beb25c15608b"
+    },
+    "dependencies/patches/parallel_hashmap.patch": {
+      "bytes": 283,
+      "sha256": "50eac39b8c60b2aace818ceb93dd47d5b104b5dcb1ad11a2a4c07ecb70a6b7ce"
+    },
+    "dependencies/patches/xz.patch": {
+      "bytes": 483,
+      "sha256": "f768fd83d6e015a57e3537beb8fcd0be6d78a4fcc7f1fb10286a1d2388234757"
+    },
+    "dependencies/README.md": {
+      "bytes": 1561,
+      "sha256": "abf0f604fc9f24eb1adc749e4383d2f38f969feae789b17a3f0eb567c97b4e24"
+    },
+    "docs/build.md": {
+      "bytes": 5945,
+      "sha256": "43ab81dd2d36dd29e250e65d28a5871994abbfbcacad61bcdcd427a389a01be7"
+    },
+    "docs/native-modules.md": {
+      "bytes": 5472,
+      "sha256": "74e9acc9c59d433e575d4f940b9224295f482fc8955bfdc2de30f19f3a1dca3d"
+    },
+    "examples/native-hello/CMakeLists.txt": {
+      "bytes": 739,
+      "sha256": "c6dfdcb30082fd078819e82d4be29c6ab1fce7e9a0a3e880aeb518780512ed9b"
+    },
+    "examples/native-hello/exports.map": {
+      "bytes": 46,
+      "sha256": "53b952daa74bb335337763b859116e3e3989b0f6fe3f72d244db290ec8ff52e4"
+    },
+    "examples/native-hello/module.conf": {
+      "bytes": 73,
+      "sha256": "e542399b4315ccffdb7e0dc14613cba204259ea31fa1010772cf07217c8d719b"
+    },
+    "examples/native-hello/module.cpp": {
+      "bytes": 2287,
+      "sha256": "e01b9c51716832f8200af32b0a989d22b2b240430e2b5434d51ca4c108718def"
+    },
+    "framework/build.gradle": {
+      "bytes": 2557,
+      "sha256": "748d20024945793c73578dd4910b6fb6ab1fb19c4e47c4dc740076acfa0f52da"
+    },
+    "framework/CMakeLists.txt": {
+      "bytes": 4907,
+      "sha256": "2b97ea86e121826a93bf94210bfa1185f8a85e52987aadd8e07068c8489a09aa"
+    },
+    "framework/consumer-rules.pro": {
+      "bytes": 239,
+      "sha256": "6680c112d9c9f2addcbc4a9d9da5444258d7af62525b142de6cab0bb334d569c"
+    },
+    "framework/gradle.properties": {
+      "bytes": 128,
+      "sha256": "05c47cdcc4299d9ae1ade23c66b6059b1814459d6d1b4cbd1140e051229b1890"
+    },
+    "framework/include/candle/module.h": {
+      "bytes": 2162,
+      "sha256": "255011a34fc9314b410b439b9f79a9bc70c31ac29c2d49ee2dfe8dac6dd66901"
+    },
+    "framework/settings.gradle": {
+      "bytes": 317,
+      "sha256": "6d692e28e67ad3248bf8d64df5d2ee768483900e9c4b855585a4c7dd3a736ae7"
+    },
+    "framework/src/main/AndroidManifest.xml": {
+      "bytes": 73,
+      "sha256": "a39f2408db4c26b383b69e5b705580e63a70567317b166f4663078ab0912ad0c"
+    },
+    "framework/src/main/cpp/arm64_stub.h": {
+      "bytes": 496,
+      "sha256": "710bb8a4559b7e2a978200fcce05ccab4300dbd51e5cb2203ff29944d72018de"
+    },
+    "framework/src/main/cpp/art_symbol_resolver.cpp": {
+      "bytes": 2734,
+      "sha256": "63ad895b97b5f6b4b6f14a28b79d4a1cbacae6d9807d193e8d7d08c9f30e31fc"
+    },
+    "framework/src/main/cpp/art_symbol_resolver.h": {
+      "bytes": 212,
+      "sha256": "4907f3678d826e76162161a89de683205c3ac4df00405cdb947f34d21c3f035d"
+    },
+    "framework/src/main/cpp/elf_symbols.cpp": {
+      "bytes": 6570,
+      "sha256": "919bdb63f44854e72f6ee8a3866d081fb14f050a66e3602e7dec74c50ab4f8e3"
+    },
+    "framework/src/main/cpp/elf_symbols.h": {
+      "bytes": 719,
+      "sha256": "b6a66d577a20dc4f3cfc32104425994d561da4773207b31413ab1a29eacf11ec"
+    },
+    "framework/src/main/cpp/native_module_runtime.cpp": {
+      "bytes": 10632,
+      "sha256": "f557522bc8c4583a8399dd4b9a99ca70cbaa663a38d44442ca2ed3af06678416"
+    },
+    "framework/src/main/cpp/native_module_runtime.h": {
+      "bytes": 304,
+      "sha256": "6a335877d868f87ea69ad09991487510f7d13eac0f9e7df6981b392181ab4adb"
+    },
+    "framework/src/main/cpp/preload.cpp": {
+      "bytes": 13267,
+      "sha256": "f69328e20e6e3c25b05b2920ef7a8ee6c07e51fd24749228aee4026e78efba89"
+    },
+    "framework/src/main/cpp/trampoline_pool.cpp": {
+      "bytes": 2779,
+      "sha256": "b65bd1989f3ead7756d5ac6d8b394f834cde9ce721fdf5a77bd213ee4f9cf584"
+    },
+    "framework/src/main/cpp/trampoline_pool.h": {
+      "bytes": 184,
+      "sha256": "799ebac296a05a2ad6d0daafbe1e88c1c3517e151c349bf87b6bc72b7f75050b"
+    },
+    "framework/src/main/cpp/zygote_launcher.cpp": {
+      "bytes": 1666,
+      "sha256": "b59f912fe51a7433cfa0ef39b6073b26ae38ec6d8a9f8c1a74c85d5bf4d10632"
+    },
+    "framework/src/main/java/com/candle/framework/ApplicationBindHook.java": {
+      "bytes": 4515,
+      "sha256": "d0f87b6269389a9148cddac4b7747188817a7b341b094c04132c9abbd24c5947"
+    },
+    "framework/src/main/java/com/candle/framework/CandleBootstrap.java": {
+      "bytes": 1330,
+      "sha256": "03c32698906ee7b5b6782a2240732e4e69832c1635516470457c8143f9476e74"
+    },
+    "framework/src/main/java/com/candle/framework/DexKitSupport.java": {
+      "bytes": 2930,
+      "sha256": "0dd788280c1e0a5c0a116047808204e3ea96fde91502ca3ff4b6cb2ef6b697b0"
+    },
+    "framework/src/main/java/com/candle/framework/HookBridge.java": {
+      "bytes": 3527,
+      "sha256": "70b90a4f1eb5d02dad4e944d2045f3653017ceee9e6af35562b4bf3bdb32ed60"
+    },
+    "framework/src/main/java/com/candle/framework/HookHandle.java": {
+      "bytes": 2211,
+      "sha256": "fd288bb098e6e05d121873dd96b57b47c7c0875989de0e76b310343ce7ddcc92"
+    },
+    "framework/src/main/java/com/candle/framework/ModuleRegistry.java": {
+      "bytes": 4847,
+      "sha256": "5eb9d989582a277ca09eb10d7b5e74465182efe26ad2915feee889bf151fb238"
+    },
+    "framework/src/main/java/com/candle/framework/ModuleSpec.java": {
+      "bytes": 829,
+      "sha256": "4fbce4169ff4625795d52f94ad73a515d8f452aa1306944c9a730f4a7b893a34"
+    },
+    "framework/src/main/java/com/candle/framework/NativeBridge.java": {
+      "bytes": 737,
+      "sha256": "451b1257e3fd54b9f7b67957c6ab0e9043193db828540bb4c4559ee36626edc1"
+    },
+    "framework/src/main/java/com/candle/framework/NativeModuleHook.java": {
+      "bytes": 442,
+      "sha256": "3df41d8b972453f7779c4630b97a774c9c505dc7efde4e0158d7731b6798fb44"
+    },
+    "framework/src/main/java/com/candle/framework/ProcessInfo.java": {
+      "bytes": 891,
+      "sha256": "e390487a9655fc5bbb880d32c31bb3ad5cb68ff2b654cd6044966c0ada4d5a94"
+    },
+    "framework/src/main/java/com/candle/framework/SystemServerHook.java": {
+      "bytes": 1190,
+      "sha256": "09a4196f3f0cddce35471086b5d49379996c7fb29f4e42caab8b99ed85fe10da"
+    },
+    "framework/tools/module_format.py": {
+      "bytes": 3193,
+      "sha256": "9c60ee1bade62fa7b1c9dfceb82d98a6f302ca748ad09a6375c0fe0fb9e8711a"
+    },
+    "framework/tools/package_release.py": {
+      "bytes": 4097,
+      "sha256": "8e6fded6482a049ad3aafc015ee80e0e7d3d86c517629bbc780908ef8db8ed82"
+    },
+    "framework/tools/runtime_binding.py": {
+      "bytes": 5318,
+      "sha256": "edcd95fcdee80838c0413fe0f1a33f2f1cccc6aabe146785b1f68c1b097e0730"
+    },
+    "framework/tools/stage_module.py": {
+      "bytes": 6318,
+      "sha256": "d429cecd9f3678a608d6fdb8a7bd71b6972c486b950319261cbc8baba9d5b21f"
+    },
+    "framework/tools/stage_rom.py": {
+      "bytes": 14673,
+      "sha256": "2a87bc2814f5543a260d5c1b935b652beaafe2183e8dab9d34aebb511b2cc48e"
+    },
+    "framework/tools/validate_artifacts.py": {
+      "bytes": 5977,
+      "sha256": "36b4c051d6ef985374808aad1df94c013abe71dd4d3f26e8b84609c6f339c017"
+    },
+    "LICENSE": {
+      "bytes": 7652,
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+    },
+    "LICENSE.md": {
+      "bytes": 309,
+      "sha256": "005dec6983c96d16a775dc05d2c979a0a19af9822394685086c085ef0e7426e7"
+    },
+    "NOTICE.md": {
+      "bytes": 1001,
+      "sha256": "90d6744995dac588432401ef7f6ccc8e89edbbf37136425a813f752ddc77589b"
+    },
+    "README.md": {
+      "bytes": 3927,
+      "sha256": "bf2c383a852d6eaef7bbe5ace891babddb65de3b0a7503e851e2a1694efcc116"
+    }
+  }
+}

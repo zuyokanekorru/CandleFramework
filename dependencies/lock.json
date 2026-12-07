@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "dependencies": {
+    "lsplant": {
+      "url": "https://github.com/LSPosed/LSPlant",
+      "commit": "afa900775f9d3a39970b0d6b7c7d4202ded61042",
+      "patch": "patches/lsplant.patch"
+    },
+    "dobby": {
+      "url": "https://github.com/jmpews/Dobby",
+      "commit": "5dfc8546954ce3b3198132ab13fddb89ee92cdd7",
+      "patch": "patches/dobby.patch"
+    },
+    "dexkit": {
+      "url": "https://github.com/LuckyPray/DexKit",
+      "commit": "57701b7fb0c1d2c20e71c0e8d93ffadac393f145"
+    },
+    "dexbuilder": {
+      "url": "https://github.com/LSPosed/DexBuilder",
+      "commit": "ac7fb2230954ee311808bad469b0db501f31bfb8",
+      "destination": "lsplant/lsplant/src/main/jni/external/dex_builder"
+    },
+    "parallel_hashmap": {
+      "url": "https://github.com/greg7mdp/parallel-hashmap",
+      "commit": "2ec799017610ef831f4dc29c21fb3cce7e4a19b9",
+      "destination": "lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap",
+      "patch": "patches/parallel_hashmap.patch"
+    },
+    "xz": {
+      "url": "https://github.com/tukaani-project/xz-embedded",
+      "commit": "52f2742ffcc8e19ad8fed94c03b8b16337b28bd0",
+      "patch": "patches/xz.patch"
+    }
+  }
+}

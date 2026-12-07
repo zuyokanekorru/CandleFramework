@@ -1,0 +1,10 @@
+--- a/parallel_hashmap/phmap_base.h
++++ b/parallel_hashmap/phmap_base.h
+@@ -37,6 +37,7 @@
+ #include <algorithm>
+ #include <cassert>
+ #include <cstddef>
++#include <cstdlib>  // std::abort in the no-exceptions build
+ #include <initializer_list>
+ #include <iterator>
+ #include <string>

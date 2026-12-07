@@ -1,0 +1,80 @@
+plugins {
+    id 'com.android.library' version '9.5.0'
+}
+
+def dobbyRoot = providers.gradleProperty('dobbyRoot').orElse(file('../Dobby').absolutePath).get()
+def lsplantRoot = providers.gradleProperty('lsplantRoot').orElse(file('../LSPlant/lsplant/src/main/jni').absolutePath).get()
+def dexkitRoot = providers.gradleProperty('dexkitRoot').orElse(file('../DexKit').absolutePath).get()
+def xzRoot = providers.gradleProperty('xzRoot').orElse('').get()
+
+android {
+    namespace 'com.candle.framework'
+    compileSdk 37
+    buildToolsVersion '37.0.0'
+    ndkVersion '30.0.16248370'
+
+    defaultConfig {
+        minSdk 28
+        ndk { abiFilters 'arm64-v8a' }
+        consumerProguardFiles 'consumer-rules.pro'
+        externalNativeBuild {
+            cmake {
+                // The standalone libcxx Prefab archive is built without exceptions/RTTI. Match its ABI in every C++ target.
+                cppFlags '-std=c++23 -fvisibility=hidden -fno-exceptions -fno-rtti'
+                arguments '-DANDROID_STL=none',
+                          '-DDOBBY_ROOT=' + dobbyRoot,
+                          '-DLSPLANT_ROOT=' + lsplantRoot,
+                          '-DDEXKIT_ROOT=' + dexkitRoot,
+                          '-DXZ_ROOT=' + xzRoot
+                targets 'candlebootstrap', 'dexkit', 'candle-zygote64'
+            }
+        }
+    }
+
+    buildFeatures {
+        prefab true
+        androidResources false // No res/ or R references; only DEX and native code ship.
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('CMakeLists.txt')
+            version '3.31.6'
+        }
+    }
+
+    sourceSets { main {
+        java.srcDir dexkitRoot + '/dexkit/src/main/java'
+        kotlin.srcDir dexkitRoot + '/dexkit/src/main/java'
+    } }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging false
+        }
+    }
+}
+
+dependencies {
+    // Supplies the standalone C++ runtime package expected by LSPlant's CMake project.
+    implementation 'org.lsposed.libcxx:libcxx:30.0.16248370'
+    implementation 'com.google.flatbuffers:flatbuffers-java:23.5.26'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.10'
+}
+
+
+
+
+
+
+// Include the API's runtime dependencies in the standalone DEX JAR as well as its own classes.jar.
+tasks.register('exportRuntimeJars', Copy) {
+    from { configurations.releaseRuntimeClasspath.findAll { it.name.endsWith('.jar') } }
+    into layout.buildDirectory.dir('runtime-jars')
+}
+

@@ -1,0 +1,524 @@
+diff --git a/builtin-plugin/SymbolResolver/elf/dobby_symbol_resolver.cc b/builtin-plugin/SymbolResolver/elf/dobby_symbol_resolver.cc
+index 2378433..51b120c 100644
+--- a/builtin-plugin/SymbolResolver/elf/dobby_symbol_resolver.cc
++++ b/builtin-plugin/SymbolResolver/elf/dobby_symbol_resolver.cc
+@@ -170,7 +170,7 @@ void *resolve_elf_internal_symbol(const char *library_name, const char *symbol_n
+   if (library_name) {
+     RuntimeModule module = ProcessRuntime::getModule(library_name);
+ 
+-    if (module.load_address) {
++    if (module.base) {
+       auto mmapFileMng = MmapFileManager(module.path);
+       auto file_mem = mmapFileMng.map();
+ 
+@@ -182,7 +182,7 @@ void *resolve_elf_internal_symbol(const char *library_name, const char *symbol_n
+       }
+ 
+       if (result)
+-        result = (void *)((addr_t)result + (addr_t)module.load_address - ((addr_t)file_mem - (addr_t)ctx.load_bias));
++        result = (void *)((addr_t)result + (addr_t)module.base - ((addr_t)file_mem - (addr_t)ctx.load_bias));
+     }
+   }
+ 
+@@ -190,7 +190,7 @@ void *resolve_elf_internal_symbol(const char *library_name, const char *symbol_n
+     auto ProcessModuleMap = ProcessRuntime::getModuleMap();
+     for (auto module : ProcessModuleMap) {
+ 
+-      if (module.load_address) {
++      if (module.base) {
+         auto mmapFileMng = MmapFileManager(module.path);
+         auto file_mem = mmapFileMng.map();
+ 
+@@ -202,7 +202,7 @@ void *resolve_elf_internal_symbol(const char *library_name, const char *symbol_n
+         }
+ 
+         if (result)
+-          result = (void *)((addr_t)result + (addr_t)module.load_address - ((addr_t)file_mem - (addr_t)ctx.load_bias));
++          result = (void *)((addr_t)result + (addr_t)module.base - ((addr_t)file_mem - (addr_t)ctx.load_bias));
+       }
+ 
+       if (result)
+diff --git a/common/os_arch_features.h b/common/os_arch_features.h
+index ee0586d..f9ea84e 100644
+--- a/common/os_arch_features.h
++++ b/common/os_arch_features.h
+@@ -4,7 +4,7 @@
+ #include <stddef.h>
+ #include "pac_kit.h"
+ 
+-#include "PlatformUnifiedInterface/platform.h"
++#include "PlatformUnifiedInterface/platform_memory.h"
+ 
+ #if defined(__arm64e__) && __has_feature(ptrauth_calls)
+ #include <ptrauth.h>
+@@ -35,12 +35,14 @@ template <typename T> inline T arm64e_pac_strip_and_sign(T &addr) {
+ 
+ namespace android {
+ inline void make_memory_readable(void *address, size_t size) {
+-#if defined(ANDROID)
++#if !defined(ANDROID)
+   auto page = (void *)ALIGN_FLOOR(address, OSMemory::PageSize());
+-  if (!OSMemory::SetPermission(page, OSMemory::PageSize(), kReadExecute)) {
+-    return;
+-  }
++  OSMemory::SetPermission(page, OSMemory::PageSize(), kReadExecute);
++#else
++  // Android code mappings must already be readable. Permission failures are checked by CodePatch.
++  (void)address;
++  (void)size;
+ #endif
+ }
+ } // namespace android
+-} // namespace features
+\ No newline at end of file
++} // namespace features
+diff --git a/external/logging/logging.cc b/external/logging/logging.cc
+index 86ead3d..b8ab2e3 100644
+--- a/external/logging/logging.cc
++++ b/external/logging/logging.cc
+@@ -13,6 +13,7 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <sys/types.h>
++#include <sys/time.h>
+ #endif
+ 
+ #if defined(__APPLE__)
+diff --git a/source/Backend/UserMode/ExecMemory/code-patch-tool-posix.cc b/source/Backend/UserMode/ExecMemory/code-patch-tool-posix.cc
+index bfe7361..fa71327 100644
+--- a/source/Backend/UserMode/ExecMemory/code-patch-tool-posix.cc
++++ b/source/Backend/UserMode/ExecMemory/code-patch-tool-posix.cc
+@@ -1,37 +1,75 @@
+-
+ #include "dobby/dobby_internal.h"
+-#include "core/arch/Cpu.h"
+-
++#include "core/arch/CpuRegister.h"
++#include <stdio.h>
++#include <stdlib.h>
+ #include <unistd.h>
+ #include <sys/mman.h>
+ #include <string.h>
+-
++#include <stdint.h>
+ #if !defined(__APPLE__)
+-PUBLIC int DobbyCodePatch(void *address, uint8_t *buffer, uint32_t buffer_size) {
+-#if defined(__ANDROID__) || defined(__linux__)
+-  int page_size = (int)sysconf(_SC_PAGESIZE);
+-  uintptr_t patch_page = ALIGN_FLOOR(address, page_size);
+-  uintptr_t patch_end_page = ALIGN_FLOOR((uintptr_t)address + buffer_size, page_size);
+-
+-  // change page permission as rwx
+-  mprotect((void *)patch_page, page_size, PROT_READ | PROT_WRITE | PROT_EXEC);
+-  if (patch_page != patch_end_page) {
+-    mprotect((void *)patch_end_page, page_size, PROT_READ | PROT_WRITE | PROT_EXEC);
++namespace {
++bool CodeMapping(uintptr_t start, uintptr_t end, bool* bti) {
++  FILE* maps=fopen("/proc/self/maps","re");
++  if (!maps) return false;
++  char line[1024],perms[8];
++  unsigned long lo=0,hi=0;
++  bool found=false;
++  while (fgets(line,sizeof(line),maps)) {
++    if (sscanf(line,"%lx-%lx %7s",&lo,&hi,perms)==3 && start>=lo && end<=hi) {
++      found=perms[0]=='r' && perms[2]=='x' && perms[3]=='p'; break;
++    }
+   }
+-
+-  // patch buffer
+-  memcpy(address, buffer, buffer_size);
+-
+-  // restore page permission
+-  mprotect((void *)patch_page, page_size, PROT_READ | PROT_EXEC);
+-  if (patch_page != patch_end_page) {
+-    mprotect((void *)patch_end_page, page_size, PROT_READ | PROT_EXEC);
++  fclose(maps);
++  if (!found) return false;
++  *bti=false;
++#if defined(__aarch64__)
++  // Preserve guarded-page BTI state when the kernel exposes it in smaps.
++  FILE* smaps=fopen("/proc/self/smaps","re");
++  if (!smaps) return false;
++  bool in=false;
++  while (fgets(line,sizeof(line),smaps)) {
++    if (sscanf(line,"%lx-%lx %7s",&lo,&hi,perms)==3) in=start>=lo && end<=hi;
++    if (in && !strncmp(line,"VmFlags:",8)) {
++      char* save=nullptr;
++      for (char* flag=strtok_r(line+8," \t\n",&save);flag;flag=strtok_r(nullptr," \t\n",&save))
++        if (!strcmp(flag,"bt")) *bti=true;
++      break;
++    }
+   }
+-
+-  addr_t clear_start_ = (addr_t)address;
+-  ClearCache((void *)clear_start_, (void *)(clear_start_ + buffer_size));
++  fclose(smaps);
+ #endif
++  return true;
++}
++}
++PUBLIC int DobbyCodePatch(void* address,uint8_t* buffer,uint32_t buffer_size) {
++#if defined(__ANDROID__) || defined(__linux__)
++  if (!address || !buffer || !buffer_size) return -1;
++  long ps=sysconf(_SC_PAGESIZE);
++  if (ps<=0 || (ps&(ps-1))) return -1;
++  uintptr_t at=reinterpret_cast<uintptr_t>(address);
++  if (at>UINTPTR_MAX-buffer_size || at+buffer_size>UINTPTR_MAX-static_cast<uintptr_t>(ps-1)) return -1;
++  uintptr_t start=at&~static_cast<uintptr_t>(ps-1);
++  uintptr_t end=(at+buffer_size+ps-1)&~static_cast<uintptr_t>(ps-1);
++  size_t length=end-start;
++  bool bti=false;
++  if (!CodeMapping(start,end,&bti)) return -1;
++  void* shadow=mmap(nullptr,length,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
++  if (shadow==MAP_FAILED) return -1;
++  memcpy(shadow,reinterpret_cast<void*>(start),length);
++  memcpy(static_cast<uint8_t*>(shadow)+(at-start),buffer,buffer_size);
++  int prot=PROT_READ|PROT_EXEC;
++#if defined(__aarch64__)
++  if (bti) prot|=0x10; // PROT_BTI, also supported by older NDK headers.
++#endif
++  if (mprotect(shadow,length,prot)) { munmap(shadow,length); return -1; }
++  ClearCache(shadow,static_cast<uint8_t*>(shadow)+length);
++  // Publish fully prepared RX pages in one mapping operation. Original code is never temporarily RW/NX.
++  void* result=mremap(shadow,length,length,MREMAP_MAYMOVE|MREMAP_FIXED,reinterpret_cast<void*>(start));
++  if (result==MAP_FAILED) { munmap(shadow,length); return -1; }
++  ClearCache(reinterpret_cast<void*>(start),reinterpret_cast<void*>(end));
+   return 0;
++#else
++  return -1;
++#endif
+ }
+-
+-#endif
+\ No newline at end of file
++#endif
+diff --git a/source/Backend/UserMode/PlatformUtil/Linux/ProcessRuntime.cc b/source/Backend/UserMode/PlatformUtil/Linux/ProcessRuntime.cc
+index 776d25e..5fca1a2 100644
+--- a/source/Backend/UserMode/PlatformUtil/Linux/ProcessRuntime.cc
++++ b/source/Backend/UserMode/PlatformUtil/Linux/ProcessRuntime.cc
+@@ -11,10 +11,12 @@
+ #include <vector>
+ #include <algorithm>
+ 
++#ifndef LINE_MAX
+ #define LINE_MAX 2048
++#endif
+ 
+-static bool memory_region_comparator(MemRange a, MemRange b) {
+-  return (a.start < b.start);
++static bool memory_region_comparator(const MemRange &a, const MemRange &b) {
++  return (a.start() < b.start());
+ }
+ 
+ stl::vector<MemRegion> regions;
+@@ -163,7 +165,7 @@ static stl::vector<RuntimeModule> &get_process_map_with_proc_maps() {
+       path_buffer[strlen(path_buffer) - 1] = 0;
+     }
+     strncpy(module.path, path_buffer, sizeof(module.path) - 1);
+-    module.load_address = (void *)region_start;
++    module.base = (void *)region_start;
+     modules->push_back(module);
+ 
+ #if 0
+@@ -191,11 +193,11 @@ static stl::vector<RuntimeModule> get_process_map_with_linker_iterator() {
+         if (info->dlpi_name && info->dlpi_name[0] == '/')
+           strcpy(module.path, info->dlpi_name);
+ 
+-        module.load_address = (void *)info->dlpi_addr;
++        module.base = (void *)info->dlpi_addr;
+         for (size_t i = 0; i < info->dlpi_phnum; ++i) {
+           if (info->dlpi_phdr[i].p_type == PT_LOAD) {
+             uintptr_t load_bias = (info->dlpi_phdr[i].p_vaddr - info->dlpi_phdr[i].p_offset);
+-            module.load_address = (void *)((addr_t)module.load_address + load_bias);
++            module.base = (void *)((addr_t)module.base + load_bias);
+             break;
+           }
+         }
+diff --git a/source/InterceptRouting/InlineHookRouting.h b/source/InterceptRouting/InlineHookRouting.h
+index 55cd20a..608a9cd 100644
+--- a/source/InterceptRouting/InlineHookRouting.h
++++ b/source/InterceptRouting/InlineHookRouting.h
+@@ -19,17 +19,16 @@ struct InlineHookRouting : InterceptRouting {
+   void BuildRouting() {
+     __FUNC_CALL_TRACE__();
+ 
+-    GenerateTrampoline();
+-
++    if (!GenerateTrampoline()) { error = 1; return; }
+     GenerateRelocatedCode();
+-
++    if (error) return;
+     BackupOriginCode();
+   }
+ };
+ 
+ PUBLIC inline int DobbyHook(void *address, void *fake_func, void **out_origin_func) {
+   __FUNC_CALL_TRACE__();
+-  if (!address) {
++  if (!address || !fake_func || !out_origin_func) {
+     ERROR_LOG("address is 0x0");
+     return -1;
+   }
+@@ -51,11 +50,14 @@ PUBLIC inline int DobbyHook(void *address, void *fake_func, void **out_origin_fu
+ 
+   auto routing = new InlineHookRouting(entry, (addr_t)fake_func);
+   routing->BuildRouting();
+-  routing->Active();
++  if (!routing->error) routing->Active();
+   entry->routing = routing;
+ 
+   if (routing->error) {
+     ERROR_LOG("build routing error.");
++    if (entry->origin_code_) operator delete(entry->origin_code_);
++    delete routing;
++    delete entry;
+     return -1;
+   }
+ 
+diff --git a/source/InterceptRouting/InterceptRouting.h b/source/InterceptRouting/InterceptRouting.h
+index fd94884..d8a2e40 100644
+--- a/source/InterceptRouting/InterceptRouting.h
++++ b/source/InterceptRouting/InterceptRouting.h
+@@ -45,13 +45,13 @@ struct InterceptRouting {
+   addr_t trampoline_addr() {
+     if (near_trampoline)
+       return near_trampoline->addr();
+-    return trampoline->addr();
++    return trampoline ? trampoline->addr() : 0;
+   }
+ 
+   size_t trampoline_size() {
+     if (near_trampoline)
+       return near_trampoline->size();
+-    return trampoline->size();
++    return trampoline ? trampoline->size() : 0;
+   }
+ 
+   virtual void Active() {
+@@ -79,7 +79,7 @@ struct InterceptRouting {
+     if (!near_trampoline) {
+       trampoline = GenerateNormalTrampolineBuffer(from, to);
+     }
+-    return true;
++    return (near_trampoline && near_trampoline->addr()) || (trampoline && trampoline->addr());
+   }
+ 
+   void GenerateRelocatedCode() {
+@@ -87,6 +87,7 @@ struct InterceptRouting {
+     if (trampoline_addr() == 0) {
+       ERROR_LOG("GenerateTrampoline must be called first");
+       error = 1;
++      return;
+     }
+ 
+     auto code_addr = entry->addr;
+diff --git a/source/Interceptor.h b/source/Interceptor.h
+index 77e8e78..76268ab 100644
+--- a/source/Interceptor.h
++++ b/source/Interceptor.h
+@@ -44,11 +44,12 @@ struct Interceptor {
+       memcpy(origin_code_, orig, tramp_size);
+     }
+ 
+-    void restore_orig_code() {
++    bool restore_orig_code() {
+       __FUNC_CALL_TRACE__();
+-      DobbyCodePatch((void *)patched.addr(), origin_code_, patched.size);
++      if (!origin_code_ || DobbyCodePatch((void *)patched.addr(), origin_code_, patched.size) != 0) return false;
+       operator delete(origin_code_);
+       origin_code_ = nullptr;
++      return true;
+     }
+ 
+     void feature_set_arm_thumb(bool thumb) {
+diff --git a/source/MemoryAllocator/AssemblerCodeBuilder.h b/source/MemoryAllocator/AssemblerCodeBuilder.h
+index 2623371..38cab32 100644
+--- a/source/MemoryAllocator/AssemblerCodeBuilder.h
++++ b/source/MemoryAllocator/AssemblerCodeBuilder.h
+@@ -33,7 +33,8 @@ struct AssemblerCodeBuilder {
+       assembler->set_fixed_addr(fixed_addr);
+     }
+ 
+-    DobbyCodePatch((void *)fixed_addr, code_buffer->data(), code_buffer->size());
++    if (DobbyCodePatch((void *)fixed_addr, code_buffer->data(), code_buffer->size()) != 0)
++      return MemBlock{};
+ 
+     return MemBlock(fixed_addr, code_buffer->size());
+   }
+diff --git a/source/MemoryAllocator/CodeMemBuffer.h b/source/MemoryAllocator/CodeMemBuffer.h
+index 0c10211..3cd2c52 100644
+--- a/source/MemoryAllocator/CodeMemBuffer.h
++++ b/source/MemoryAllocator/CodeMemBuffer.h
+@@ -2,6 +2,10 @@
+ 
+ #include "dobby/common.h"
+ #include "MemoryAllocator.h"
++
++#if defined(TARGET_ARCH_ARM)
++#include "core/arch/arm/constants-arm.h"
++#endif
+ struct MemBuffer {
+   uint8_t *buffer;
+   uint32_t buffer_size;
+diff --git a/source/MemoryAllocator/MemoryAllocator.h b/source/MemoryAllocator/MemoryAllocator.h
+index 0faf3ec..ded3c6a 100644
+--- a/source/MemoryAllocator/MemoryAllocator.h
++++ b/source/MemoryAllocator/MemoryAllocator.h
+@@ -81,7 +81,8 @@ struct MemoryAllocator {
+     if (!result) {
+       {
+         auto page = OSMemory::Allocate(OSMemory::PageSize(), kNoAccess);
+-        OSMemory::SetPermission(page, OSMemory::PageSize(), is_exec ? kReadExecute : kReadWrite);
++        if (!page || !OSMemory::SetPermission(page, OSMemory::PageSize(), is_exec ? kReadExecute : kReadWrite))
++          return {};
+         auto page_allocator = new simple_linear_allocator_t((uint8_t *)page, OSMemory::PageSize());
+         if (is_exec)
+           code_page_allocators.push_back(page_allocator);
+diff --git a/source/PlatformUnifiedInterface/platform.h b/source/PlatformUnifiedInterface/platform.h
+index b946514..981213a 100644
+--- a/source/PlatformUnifiedInterface/platform.h
++++ b/source/PlatformUnifiedInterface/platform.h
+@@ -58,30 +58,8 @@ struct OSThread : base::ThreadInterface, base::ThreadInterface::Delegate {
+   bool Start();
+ };
+ 
+-enum MemoryPermission {
+-  kNoAccess,
+-  kRead = 1,
+-  kWrite = 2,
+-  kExecute = 4,
+-  kReadWrite = kRead | kWrite,
+-  kReadExecute = kRead | kExecute,
+-  kReadWriteExecute = kRead | kWrite | kExecute,
+-};
+-
+-class OSMemory {
+-public:
+-  static int PageSize();
+-
+-  static void *Allocate(size_t size, MemoryPermission access);
++#include "PlatformUnifiedInterface/platform_memory.h"
+ 
+-  static void *Allocate(size_t size, MemoryPermission access, void *fixed_addr);
+-
+-  static bool Free(void *address, size_t size);
+-
+-  static bool Release(void *address, size_t size);
+-
+-  static bool SetPermission(void *address, size_t size, MemoryPermission access);
+-};
+ 
+ class OSPrint {
+ public:
+diff --git a/source/PlatformUnifiedInterface/platform_memory.h b/source/PlatformUnifiedInterface/platform_memory.h
+new file mode 100644
+index 0000000..be1bf30
+--- /dev/null
++++ b/source/PlatformUnifiedInterface/platform_memory.h
+@@ -0,0 +1,28 @@
++#pragma once
++
++#include <stddef.h>
++
++enum MemoryPermission {
++  kNoAccess,
++  kRead = 1,
++  kWrite = 2,
++  kExecute = 4,
++  kReadWrite = kRead | kWrite,
++  kReadExecute = kRead | kExecute,
++  kReadWriteExecute = kRead | kWrite | kExecute,
++};
++
++class OSMemory {
++public:
++  static int PageSize();
++
++  static void *Allocate(size_t size, MemoryPermission access);
++
++  static void *Allocate(size_t size, MemoryPermission access, void *fixed_addr);
++
++  static bool Free(void *address, size_t size);
++
++  static bool Release(void *address, size_t size);
++
++  static bool SetPermission(void *address, size_t size, MemoryPermission access);
++};
+\ No newline at end of file
+diff --git a/source/TrampolineBridge/ClosureTrampolineBridge/arm64/closure_bridge_arm64.asm b/source/TrampolineBridge/ClosureTrampolineBridge/arm64/closure_bridge_arm64.asm
+index 7349181..2dbb7d8 100644
+--- a/source/TrampolineBridge/ClosureTrampolineBridge/arm64/closure_bridge_arm64.asm
++++ b/source/TrampolineBridge/ClosureTrampolineBridge/arm64/closure_bridge_arm64.asm
+@@ -50,8 +50,13 @@ str TMP_REG_0, [sp, #(1 * 8)]
+ // call convention: x0 = register context, x1 = interceptor entry
+ mov x0, sp
+ ldr x1, [sp, #(2 * 8 + 2 * 8 + 30 * 8 + 8 * 16)]
++#if defined(__APPLE__)
+ adrp TMP_REG_0, cdecl(common_closure_bridge_handler)@PAGE
+ add TMP_REG_0, TMP_REG_0, cdecl(common_closure_bridge_handler)@PAGEOFF
++#else
++adrp TMP_REG_0, cdecl(common_closure_bridge_handler)
++add TMP_REG_0, TMP_REG_0, :lo12:cdecl(common_closure_bridge_handler)
++#endif
+ blr TMP_REG_0
+ 
+ // restore stack, saved original sp
+@@ -95,4 +100,4 @@ cdecl(closure_bridge_asm_end):
+ .align 8
+ common_closure_bridge_handler_addr:
+ .quad cdecl(common_closure_bridge_handler)
+-#endif
+\ No newline at end of file
++#endif
+diff --git a/source/core/arch/arm/constants-arm.h b/source/core/arch/arm/constants-arm.h
+index b326d34..ceef90b 100644
+--- a/source/core/arch/arm/constants-arm.h
++++ b/source/core/arch/arm/constants-arm.h
+@@ -1,6 +1,7 @@
+ #ifndef CORE_ARCH_CONSTANTS_ARM_H
+ #define CORE_ARCH_CONSTANTS_ARM_H
+ 
++
+ enum AddrMode { Offset = 0, PreIndex = 1, PostIndex = 2 };
+ 
+ enum Condition {
+diff --git a/source/core/arch/arm/registers-arm.h b/source/core/arch/arm/registers-arm.h
+index 65169ba..e82d8bf 100644
+--- a/source/core/arch/arm/registers-arm.h
++++ b/source/core/arch/arm/registers-arm.h
+@@ -2,7 +2,7 @@
+ #define ARCH_ARM_REGISTERS
+ 
+ #include "core/arch/arm/constants-arm.h"
+-#include "core/arch/Cpu.h"
++#include "core/arch/CpuRegister.h"
+ 
+ namespace zz {
+ namespace arm {
+diff --git a/source/core/assembler/assembler-arm.h b/source/core/assembler/assembler-arm.h
+index da3bfff..d689457 100644
+--- a/source/core/assembler/assembler-arm.h
++++ b/source/core/assembler/assembler-arm.h
+@@ -8,6 +8,8 @@
+ 
+ #include "MemoryAllocator/CodeBuffer/code_buffer_arm.h"
+ 
++
++
+ enum ref_label_type_t { kLdrLiteral };
+ 
+ namespace zz {
+diff --git a/source/dobby.cpp b/source/dobby.cpp
+index ef50318..401b686 100644
+--- a/source/dobby.cpp
++++ b/source/dobby.cpp
+@@ -27,8 +27,8 @@ PUBLIC int DobbyDestroy(void *address) {
+ 
+   auto entry = gInterceptor.find((addr_t)address);
+   if (entry) {
++    if (!entry->restore_orig_code()) return -1;
+     gInterceptor.remove((addr_t)address);
+-    entry->restore_orig_code();
+     // FIXME: delete entry safely
+     // delete entry;
+     return 0;
