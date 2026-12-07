@@ -1,8 +1,9 @@
 # CandleFramework
 
-Android 17 / API 37、arm64-v8a 的 ROM 内置 Hook 框架，面向 Xiaomi HyperOS 4 做实验性适配。**行为模块使用原生 SO，不再使用模块 JAR。**
+- 适用于Android 17 / API 37、arm64-v8a 的 ROM 可内置 Hook 框架，面向 Xiaomi HyperOS 4 做实验性适配。**hook 行为使用 SO，不使用 JAR。**
 
-当前完成交叉编译、宿主测试、ELF/DEX/JNI 校验和 ROM 元数据验证；尚未完成真机启动、实际 Hook、功耗和长期稳定性测试。机型通用性仍是目标。
+- 当前完成交叉编译、ELF/DEX/JNI 校验和 ROM 元数据验证；没有真机测试，因此实际缺失 Hook 的功耗和长期稳定性测试结果。机型通用性仍是目标。
+- 系统环境和 Lsposed 共存也没测试，仅构建，可能需要你们自行修复测试（（（
 
 ## 核心结构
 
@@ -20,9 +21,9 @@ examples/native-hello/   最小原生模块源码
 docs/                   手动构建与原生模块说明
 ~~~
 
-公开目录没有第三方源码副本、预编译文件、ROM、工具链、缓存、一键构建/注入入口或 Gradle wrapper。LSPlant、Dobby、DexKit、DexBuilder、parallel-hashmap、XZ 通过[外部依赖记录](dependencies/README.md)获取。
+- Tips：仓库缺失大部分文件，仅开源核心文件。
 
-## 原生模块
+## Hook 行为模块
 
 一个模块包含：
 
